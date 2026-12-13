@@ -1,37 +1,27 @@
 # personal-blog
 
-Personal website + writing for Luis Fernando da Rosa. Direction: **Bevel** —
-graphite ground, chrysocolla accent, bled portrait, ground-edge signature.
-Pure static HTML + CSS, no build step, no JavaScript.
+Personal website + writing for Luis Fernando da Rosa: a 3D paper notebook you
+open and turn page by page, holding the CV, projects and blog. Static files,
+no build step.
 
 ```
-index.html                  homepage: masthead + Writing index
-cv.html                     curriculum (experience-led)
-writing/                    blog posts (one standalone .html each)
-assets/css/bevel.css        all styles + design tokens in :root
-assets/img/portrait.jpg     header portrait
-assets/*.pdf                downloadable résumé
-docs/design-system.md       the design spec (source of truth)
-docs/post-template.html     per-post skeleton
+index.html                  the homepage: the notebook
+notebook/content.js         everything written in the notebook
+notebook/notebook.js        page layout + flat fallback
+notebook/book3d.js          the 3D book (three.js, WebGL)
+notebook/notebook.css       paper, ink and type
+writing/<slug>.md           blog posts (source, read by the notebook)
+writing/<slug>.html         redirects to the post in the notebook
+assets/                     portrait, icons, résumé PDF
 CLAUDE.md                   working instructions
 ```
 
 ## Run it
 
-No build step, no dependencies:
-
     python3 -m http.server 8000
 
-…or open `index.html` directly.
-
-## Changing the look
-
-- **Accent / fonts / colours →** `assets/css/bevel.css` `:root` (one place).
-  Changing a font also means updating the Google Fonts `<link>` in each page head.
-- **Name / tagline / links →** the HTML of `index.html` and `cv.html`.
-
-Read `docs/design-system.md` first — the three rules in §1 and accent discipline
-in §2 are load-bearing.
+(An HTTP server is needed: the notebook reads `writing/*.md`.)
+Add `?flat` to the URL for the non-3D version.
 
 ## Deploy
 

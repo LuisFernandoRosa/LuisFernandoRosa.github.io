@@ -2,71 +2,67 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Luis Fernando da Rosa</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Archivo:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/bevel.css">
+<meta name="description" content="Luis Fernando da Rosa, AI Engineer. CV, projects and writing, kept in a paper notebook you can turn page by page.">
+<link rel="canonical" href="https://luisfernandorosa.github.io/">
 <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
 <link rel="icon" href="assets/img/icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:wght@500;600&family=Kalam:wght@300;400&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="notebook/notebook.css">
 </head>
 <body>
-<div class="bevel" aria-hidden="true"></div>
-<div class="bleed" aria-hidden="true"><div class="bleed-img"></div></div>
 
-<div class="wrap">
-  <nav class="topnav" aria-label="Primary">
-    <a class="label" href="./" aria-current="page">Writing</a>
-    <a class="label" href="cv.html">CV</a>
-  </nav>
+<main id="stage" aria-label="Notebook — click the right page to turn forward, the left page to go back">
+  <div id="camera">
+    <div id="book" data-state="closed-front">
+      <div class="ground"></div>
+      <div class="stack left"></div>
+      <div class="stack right"></div>
+      <div class="spine"></div>
+      <div class="slot left"></div>
+      <div class="slot right"></div>
+      <div class="cast left"></div>
+      <div class="cast right"></div>
+      <button id="ribbon" type="button" aria-label="Ribbon bookmark: back to the index"><span class="r-tail"></span></button>
+      <div id="leaves"></div>
+    </div>
+  </div>
+</main>
 
-  <header class="masthead">
-    <div class="label">AI Engineer · Multi-agent systems</div>
-    <h1 class="namemark">Luis Fernando <em>da Rosa</em></h1>
-    <p class="standfirst">Hi, I'm an AI Engineer with 6+ years of experience. Over the past few years, I've been working with international companies. This is my blog, my corner of the internet, where I share my thoughts and experiences.</p>
-    <div class="edge-rule"></div>
-  </header>
+<p id="hint">Opening the notebook…</p>
+<p id="live" class="sr" aria-live="polite"></p>
 
-  <div class="section-head"><span class="label">Writing</span><span class="label">2026</span></div>
+<!-- off-screen page used to measure text before it is laid onto pages -->
+<div id="measure" aria-hidden="true"><div class="pg paper right"><div class="pg-body"></div></div></div>
 
-  <main>
-    <a class="entry" href="writing/symbiotic-relationship.html">
-      <div class="entry-side">
-        <span class="label">19 Aug 2026</span>
-        <span class="label">Thinking</span>
-      </div>
-      <div>
-        <h2 class="entry-title">Symbiotic relationship</h2>
-        <p class="entry-dek">When ordinary people use AI the way developers already do, the brain adapts around it. Not survival in the forest — survival in a modern world.</p>
-      </div>
-    </a>
-    <a class="entry" href="writing/agent-sandbox-vm-history.html">
-      <div class="entry-side">
-        <span class="label">12 Aug 2026</span>
-        <span class="label">History</span>
-      </div>
-      <div>
-        <h2 class="entry-title">My Agent Sandbox VM history</h2>
-        <p class="entry-dek">A new job, a machine I had to bring myself, and code I couldn't trust. How a Lima VM stopped being a sandbox and became my work machine.</p>
-      </div>
-    </a>
-  </main>
+<noscript>
+  <div class="nojs">
+    <h1>Luis Fernando da Rosa</h1>
+    <p>AI Engineer · Paraná, Brazil. This site is a notebook whose pages turn with JavaScript; here is what is in it.</p>
+    <p><a href="assets/Luis-Fernando-Rosa-Resume.pdf">Résumé (PDF)</a> ·
+       <a href="https://github.com/LuisFernandoRosa">GitHub</a> ·
+       <a href="https://www.linkedin.com/in/luisfernandodarosa">LinkedIn</a></p>
+    <p>Writing:
+       <a href="#post-symbiotic-relationship">Symbiotic relationship</a> ·
+       <a href="#post-agent-sandbox-vm-history">My Agent Sandbox VM history</a></p>
+  </div>
+</noscript>
 
-  <footer>
-    <span class="label">Luis Fernando da Rosa · 2026</span>
-    <span class="footer-links">
-      <a class="label" href="https://github.com/LuisFernandoRosa" target="_blank" rel="noopener">GitHub</a>
-      <a class="label" href="https://www.linkedin.com/in/luisfernandodarosa" target="_blank" rel="noopener">LinkedIn</a>
-    </span>
-  </footer>
-</div>
+<div id="gl" aria-hidden="true"></div>
+<div id="hit" class="sr" aria-live="polite"></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script src="notebook/content.js"></script>
+<script src="notebook/notebook.js"></script>
+<script type="module" src="notebook/book3d.js"></script>
 
 <!-- GoatCounter pageview pixel — no JS. Keep ?p= in sync with this page's URL. -->
 <img src="https://luisfernandorosa.goatcounter.com/count?p=/&t=Home"
      alt="" width="1" height="1" loading="eager"
      style="position:absolute;top:0;left:0;opacity:0;pointer-events:none">
-
 </body>
 </html>
