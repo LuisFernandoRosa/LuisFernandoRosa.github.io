@@ -227,8 +227,7 @@ function insideCoverHTML() {
       ${row(2, 'Go back', 'Click the <b>left-hand page</b> to return to the previous one. On a phone, tap the left edge or swipe.', svg('<rect x="8" y="10" width="50" height="62"/><rect x="62" y="10" width="50" height="62"/><path d="M58 10 Q24 18 16 40"/><path d="M22 34 l-6 6 l-2 -8"/>'))}
       ${row(3, 'Pull the ribbon', 'The ribbon hanging from the spine always brings you back to the <b>index</b>.', svg('<rect x="20" y="6" width="80" height="56"/><path d="M60 6 V74 l-5 -6 l-5 6 V6" />'))}
       ${row(4, 'Use the index', 'Pick a section or an entry in the index and the pages flip until you get there. Keys: <b>← →</b> turn, <b>I</b> index.', svg('<rect x="20" y="6" width="80" height="68"/><path d="M30 20 h50 M30 34 h40 M30 48 h46 M30 62 h34"/><path d="M84 34 h10"/>'))}
-    </div>
-    <div class="ic-foot">This notebook is a website: plain HTML, CSS and a little JavaScript.</div>`, 'inside');
+    </div>`, 'inside');
 }
 function insideBackHTML(total) {
   const o = C.owner;

@@ -283,7 +283,6 @@ body.ready #book{opacity:1;transition:left 1s cubic-bezier(.45,.05,.2,1),transfo
 .ic-n{display:inline-grid;place-items:center;width:21px;height:21px;border:1.5px solid currentColor;margin-right:9px;font-size:13px}
 .ic-txt p{margin:0;font:500 12.5px/1.6 var(--print)}
 .ic-txt b{font-weight:700}
-.ic-foot{left:40px;right:48px;bottom:40px;font:500 11px/1.4 var(--print);opacity:.85}
 
 .ib{left:64px;right:56px;top:120px;font:500 12.5px/1.7 var(--print)}
 .ib-h{font:600 32px/1 var(--serif);margin-bottom:18px}
