@@ -43,7 +43,7 @@ window.NOTEBOOK = {
     github: 'https://github.com/LuisFernandoRosa',
     linkedin: 'https://www.linkedin.com/in/luisfernandodarosa',
     portrait: 'assets/img/portrait.jpg',
-    hello: "Hi, I'm an AI Engineer with 6+ years of experience. Over the past few years, I've been working with international companies. This is my blog, my corner of the internet, where I share my thoughts and experiences.",
+    hello: "Hi, I’m Luis. I’ve spent six years building AI systems, from cameras that inspect wood to teams of software agents. This is where I keep my projects and notes.",
   },
 
   sections: [
@@ -51,7 +51,7 @@ window.NOTEBOOK = {
   /* ───────────────────────── I · CV ───────────────────────── */
   {
     id: 'cv', numeral: 'I', title: 'Curriculum Vitae',
-    subtitle: 'AI/ML Engineer · Agentic Systems · Production AI from 0→1',
+    subtitle: 'AI/ML engineering · Agents and computer vision',
     date: '13 · 12 · 26',
     items: [
       { id: 'cv-intro', title: 'Introduction' },

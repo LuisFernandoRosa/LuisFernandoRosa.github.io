@@ -206,27 +206,26 @@ function coverHTML() {
   const o = C.owner;
   return kraft('right', `
     <div class="cloth"></div>
-    <div class="cv-mark"><span>LR</span></div>
-    <div class="cv-title">Notebook<sup>No.1</sup></div>
-    <div class="cv-sub">engineering · projects · writing</div>
-    <div class="cv-label">
-      <div class="cv-line"><span class="hand">${esc(o.name)}</span></div>
-      <div class="cv-line"><span class="hand">${esc(o.role)}</span></div>
+    <img class="landscape" alt="" src="${paranaPrint()}">
+    <div class="bookplate">
+      <div class="edition">Field notes <i></i> Nº 01</div>
+      <div class="signature">${esc(o.name)}</div>
+      <div class="imprint">${esc(o.role)} <span>${esc(o.place)}</span></div>
     </div>
-    <div class="cv-spec"><b>A</b> 7mm · A6 · CV / Projects / Blog</div>
-    <div class="cv-rules">${Array.from({ length: 9 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}<em class="d" style="left:25%"></em><em class="t"></em><em class="d" style="left:75%"></em></div>
-    <div class="cv-foot">${esc(o.place)} — since ${esc(o.started)}</div>`, 'cover');
+    <div class="cv-foot">CV &nbsp; / &nbsp; Projects &nbsp; / &nbsp; Writing</div>`, 'cover');
 }
 function insideCoverHTML() {
-  const row = (n, title, text, fig) => `<div class="ic-row"><div class="ic-fig">${fig}</div><div class="ic-txt"><div class="ic-h"><span class="ic-n">${n}</span>${title}</div><p>${text}</p></div></div>`;
-  const svg = body => `<svg viewBox="0 0 120 80" aria-hidden="true">${body}</svg>`;
   return kraft('left', `
-    <div class="ic-head"><span class="ic-box"></span>How to use this notebook<br><small>4 things worth knowing before you start</small></div>
-    <div class="ic-frame">
-      ${row(1, 'Turn the page', 'Click the <b>right-hand page</b> to turn forward. Every page turns on its own, like paper.', svg('<rect x="8" y="10" width="50" height="62"/><rect x="62" y="10" width="50" height="62"/><path d="M62 10 Q96 18 104 40"/><path d="M98 34 l6 6 l2 -8"/>'))}
-      ${row(2, 'Go back', 'Click the <b>left-hand page</b> to return to the previous one. On a phone, tap the left edge or swipe.', svg('<rect x="8" y="10" width="50" height="62"/><rect x="62" y="10" width="50" height="62"/><path d="M58 10 Q24 18 16 40"/><path d="M22 34 l-6 6 l-2 -8"/>'))}
-      ${row(3, 'Pull the ribbon', 'The ribbon hanging from the spine always brings you back to the <b>index</b>.', svg('<rect x="20" y="6" width="80" height="56"/><path d="M60 6 V74 l-5 -6 l-5 6 V6" />'))}
-      ${row(4, 'Use the index', 'Pick a section or an entry in the index and the pages flip until you get there. Keys: <b>← →</b> turn, <b>I</b> index.', svg('<rect x="20" y="6" width="80" height="68"/><path d="M30 20 h50 M30 34 h40 M30 48 h46 M30 62 h34"/><path d="M84 34 h10"/>'))}
+    <div class="card">
+      <div class="edition">Field notes <i></i> Nº 01</div>
+      <h2>In this notebook</h2>
+      ${C.sections.map(s => link(`<b>${s.numeral}</b>${esc(s.title)}<span>↗</span>`, '#'+s.id)).join('')}
+      <div class="note">${link('Full index ↗', '#index')}</div>
+    </div>
+    <div class="instructions">
+      <p>Click the right page to go forward, the left to go back. You can also swipe or use ← and →.</p>
+      <p>Pull the red ribbon or press I for the index.</p>
+      <svg viewBox="0 0 70 80" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5 Q57 9 59 72 M50 61 L59 73 L65 59"/></svg>
     </div>`, 'inside');
 }
 function insideBackHTML(total) {
@@ -338,8 +337,8 @@ async function build() {
             <p>${inline(o.hello)}</p>
           </div>
           <div class="b" style="height:${L}px"></div>
-          <div class="b" style="height:${3 * L}px"><div class="links"><div class="meta">if found, return to</div><div>→ ${link('github.com/LuisFernandoRosa', o.github)}</div><div>→ ${link('linkedin.com/in/luisfernandodarosa', o.linkedin)}</div></div></div>
-          <div class="b" style="height:${2 * L}px"><div class="note right"><span>index on the next page ↷</span></div></div>` }, i);
+          <div class="b" style="height:${3 * L}px"><div class="links"><div>${link('GitHub', o.github)} &nbsp; · &nbsp; ${link('LinkedIn', o.linkedin)} &nbsp; · &nbsp; ${link('Résumé (PDF)', 'assets/Luis-Fernando-Rosa-Resume.pdf')}</div><div>${link('CV','#cv')} &nbsp; · &nbsp; ${link('Projects','#projects')} &nbsp; · &nbsp; ${link('Writing','#blog')}</div></div></div>
+          <div class="b" style="height:${2 * L}px"><div class="note right"><span>${link('index on the next page ↷','#index')}</span></div></div>` }, i);
       }
       /* the index: each section heading once, with its entries under it —
          the CV on the left page, everything after it on the right */
@@ -374,7 +373,7 @@ async function build() {
 const book = $('#book'), camera = $('#camera'), stage = $('#stage');
 const slotL = $('.slot.left'), slotR = $('.slot.right');
 const castL = $('.cast.left'), castR = $('.cast.right');
-const leavesEl = $('#leaves'), ribbon = $('#ribbon'), hint = $('#hint');
+const leavesEl = $('#leaves'), hint = $('#hint');
 let cur = 0, busy = false, pending = null, focus = 'R', narrow = false, S = 1;
 const INDEX_SPREAD = () => Math.ceil(ANCHOR.index / 2);
 
@@ -390,7 +389,7 @@ function cameraX(s) {
 }
 function layout() {
   const vw = innerWidth, vh = innerHeight;
-  narrow = vw < 760 && vw < vh * 1.05;
+  narrow = vw < vh * .99;
   S = narrow ? Math.min((vw * .92) / W, (vh * .78) / (H + 90)) : Math.min((vw * .9) / (2 * W + 40), (vh * .82) / (H + 110));
   stage.classList.toggle('narrow', narrow);
   aim(cur, true);
@@ -400,7 +399,8 @@ function aim(s, instant) {
   if (instant) book.style.transition = 'none';
   book.style.left = `${-cx}px`;
   book.style.transformOrigin = `${cx}px ${H / 2}px`;
-  book.style.transform = `scale(${S}) rotateX(${narrow ? 4 : 9}deg)`;
+  const scale = narrow && s === 0 ? S * .89 : S;
+  book.style.transform = `scale(${scale}) rotateX(${narrow ? 4 : 9}deg) rotateZ(${s === 0 ? -5 : 0}deg)`;
   if (instant) { void book.offsetWidth; book.style.transition = ''; }
 }
 function stacks(s) {
@@ -486,17 +486,18 @@ function cast(x, lift) {
 function turnTo(target, nextFocus) {
   target = clamp(target, 0, N);
   if (busy) { pending = [target, nextFocus]; return; }
-  if (target === cur) { if (nextFocus && nextFocus !== focus) { focus = nextFocus; aim(cur); } else kick(); return; }
+  if (target === cur) { if (nextFocus && nextFocus !== focus) { focus = nextFocus; aim(cur); } return; }
   busy = true; hideHint();
   const dir = Math.sign(target - cur), count = Math.abs(target - cur);
   const a = dir > 0 ? cur : cur - 1, z = dir > 0 ? target - 1 : target;
   const m = Math.min(count, 7), ids = [];
   for (let k = 0; k < m; k++) { const v = Math.round(a + (z - a) * (m === 1 ? 0 : k / (m - 1))); if (!ids.includes(v)) ids.push(v); }
   const single = ids.length === 1;
-  const dur = reduced ? 260 : single ? (ids[0] === 0 || ids[0] === N - 1 ? 1150 : 1050) : 760;
-  const gap = single ? 0 : Math.min(150, 1000 / ids.length);
+  const dur = single ? (ids[0] === 0 || ids[0] === N - 1 ? 900 : 720) : 570;
+  const gap = single ? 0 : Math.min(110, 570 / ids.length);
 
   if (nextFocus) focus = nextFocus;
+  if (reduced) { cur = target; settle(cur); aim(cur, true); announce(); busy = false; return; }
   if (dir > 0) setSlot(slotR, rightOf(target)); else setSlot(slotL, leftOf(target));
   if (target === 0 || target === N) book.dataset.state = stateOf(target);   // closing: shrink now; opening: on landing
   aim(target);
@@ -509,7 +510,6 @@ function turnTo(target, nextFocus) {
     poseLeaf(lf, dir > 0 ? 0 : 1, dir);
     return lf;
   });
-  kick();
   const t0 = performance.now();
   const frame = now => {
     const t = now - t0;
@@ -540,7 +540,7 @@ function turnTo(target, nextFocus) {
 function forward() {
   if (narrow && cur >= 1 && cur < N && focus === 'L') { focus = 'R'; aim(cur); return; }
   if (cur >= N) return;
-  turnTo(cur + 1, 'L');
+  turnTo(cur + 1, cur === 0 && narrow ? 'R' : 'L');
 }
 function backward() {
   if (narrow && cur >= 1 && cur < N && focus === 'R' && cur !== N) { focus = 'L'; aim(cur); return; }
@@ -554,9 +554,6 @@ function gotoId(id) {
 }
 function toIndex() { turnTo(INDEX_SPREAD(), 'L'); }
 
-function kick() {
-  ribbon.classList.remove('kick'); void ribbon.offsetWidth; ribbon.classList.add('kick');
-}
 function hideHint() { hint.classList.add('gone'); }
 function announce() {
   const live = $('#live');
@@ -593,6 +590,7 @@ stage.addEventListener('touchend', e => {
 addEventListener('keydown', e => {
   if (mode !== 'dom') return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Enter' && cur === 0 && e.target === document.body) { forward(); return; }
   if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); forward(); }
   else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); backward(); }
   else if (e.key === 'i' || e.key === 'I' || e.key === 'Home') toIndex();
@@ -608,7 +606,7 @@ function startDOM() {
   layout();
   settle(0);
   announce();
-  hint.textContent = 'Click the cover to open';
+  hint.textContent = narrow ? 'Tap the cover to open' : 'Click the cover to open';
   document.body.classList.add('ready', 'flat');
   const deep = decodeURIComponent(location.hash.slice(1));   // /#post-<slug> opens at that page
   if (ANCHOR[deep] != null) setTimeout(() => gotoId(deep), 400);

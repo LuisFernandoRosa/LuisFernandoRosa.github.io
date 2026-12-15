@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 960" preserveAspectRatio="none" fill="#20362e">
+  <defs>
+    <g id="sprig">
+      <path d="M0 0 Q125 83 352 135 Q94 80 0 17"/>
+      <path d="M63 37 Q145 -12 265 52 Q156 76 63 37 M112 64 Q216 94 244 228 Q152 186 112 64 M222 95 Q364 62 424 107 Q313 144 222 95 M269 117 Q417 143 458 255 Q330 208 269 117 M328 128 Q474 97 556 183 Q454 193 328 128"/>
+    </g>
+  </defs>
+  <path d="M-40 300 490 -20H0 M820 960 1400 542V960" opacity=".44"/>
+  <use href="#sprig" transform="translate(-90 20) rotate(13)"/>
+  <use href="#sprig" transform="translate(192 -165) rotate(8) scale(1.3)"/>
+  <use href="#sprig" transform="translate(-55 169) rotate(50) scale(.9)"/>
+  <use href="#sprig" transform="translate(1450 1020) rotate(-166) scale(1.3)"/>
+  <use href="#sprig" transform="translate(1530 789) rotate(-137)"/>
+  <use href="#sprig" transform="translate(1600 461) rotate(-127) scale(.86)"/>
+</svg>
