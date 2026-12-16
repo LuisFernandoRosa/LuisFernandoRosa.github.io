@@ -50,3 +50,15 @@ sheet at that fraction. Set it to `null` to resume.
 
 GitHub Pages, served directly via `.nojekyll`. Push to the default branch of
 `LuisFernandoRosa.github.io` and it's live at the root URL.
+
+## Release history
+
+| Version | Design |
+| --- | --- |
+| [v3.0.0](https://github.com/LuisFernandoRosa/LuisFernandoRosa.github.io/releases/tag/v3.0.0) | Three illustrated notebooks on a pale background, each with its own index and ribbon. |
+| [v2.0.0](https://github.com/LuisFernandoRosa/LuisFernandoRosa.github.io/releases/tag/v2.0.0) | One interactive paper notebook for the CV, projects and writing. |
+| [v1.0.0](https://github.com/LuisFernandoRosa/LuisFernandoRosa.github.io/releases/tag/v1.0.0) | The original static homepage with a separate CV and individual articles. |
+
+The first two releases were tagged retrospectively at the last commit of
+each design. For future releases, add an entry here, tag the deployed commit
+with `vMAJOR.MINOR.PATCH`, and publish the notes on GitHub Releases.
