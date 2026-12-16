@@ -1,16 +1,18 @@
 # personal-blog
 
-Personal website + writing for Luis Fernando da Rosa: a 3D paper notebook you
-open and turn page by page, holding the CV, projects and blog. Static files,
-no build step.
+Luis Fernando da Rosa’s website opens on a desk with three interactive
+paper notebooks for CV, Projects and Blog. Each has its own index, page
+numbers and ribbon. The site serves static files with no build step.
 
 ```
-index.html                  the homepage: the notebook
-notebook/content.js         everything written in the notebook
+index.html                  homepage and reader shell
+notebook/content.js         content and post references for all three volumes
 notebook/notebook.js        page layout + flat fallback
 notebook/book3d.js          WebGL entry point, navigation and input
 notebook/engine/            geometry, lighting, motion, ribbon and page textures
-notebook/legacy.js           previous 3D renderer for comparison
+notebook/desk.js            selection, layout, history and deep links
+notebook/desk.css           desk lighting and fallback covers
+notebook/print.js           procedural cover illustrations
 notebook/fonts/             local Latin typefaces and their OFL licenses
 notebook/notebook.css       paper, ink and type
 writing/<slug>.md           blog posts (source, read by the notebook)
@@ -24,9 +26,12 @@ CLAUDE.md                   working instructions
     python3 -m http.server 8000
 
 (An HTTP server is needed: the notebook reads `writing/*.md`.)
-The new renderer loads by default. Use `?legacy` to compare the previous renderer
-or `?flat` to force the CSS fallback. Each mode accepts the same section and
-post fragments, for example `/?legacy#projects` and `/#projects`.
+Select a cover or use the arrow keys and Enter. The camera follows the
+selected notebook to its index. Use Escape or All notebooks to return to
+the desk. The WebGL and CSS renderers share the same URLs, including
+`/#cv`, `/#projects`, `/#blog` and `/#post-symbiotic-relationship`.
+Use `?flat` to force the CSS fallback. The old single-book `?legacy`
+comparison is retired.
 
 Drag a page near either corner to turn it. Release early to let it settle
 back, or flick to continue. The arrow keys turn pages. The ribbon and I key

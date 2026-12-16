@@ -4,17 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Luis Fernando da Rosa</title>
-<meta name="description" content="Luis Fernando da Rosa, AI Engineer. CV, projects and writing, kept in a paper notebook you can turn page by page.">
+<meta name="description" content="Luis Fernando da Rosa, AI Engineer. CV, projects and writing, kept in three paper notebooks you can turn page by page.">
 <link rel="canonical" href="https://luisfernandorosa.github.io/">
 <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
 <link rel="icon" href="assets/img/icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="stylesheet" href="notebook/fonts/fonts.css">
 <link rel="stylesheet" href="notebook/notebook.css">
+<link rel="stylesheet" href="notebook/desk.css">
 </head>
 <body>
 
-<main id="stage" aria-label="Notebook — click the right page to turn forward, the left page to go back">
+<div id="desk" hidden>
+  <header>
+    <h1>Luis Fernando da Rosa</h1>
+    <p>AI / ML Engineer <span>✳</span> Paraná, Brazil</p>
+  </header>
+  <nav aria-label="Choose a notebook"></nav>
+  <p class="invitation">Pick a notebook
+    <svg viewBox="0 0 75 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 40 Q60 49 61 6 M48 18 L61 4 L70 21"/></svg>
+  </p>
+</div>
+<button id="close" hidden>← All notebooks</button>
+<main id="stage" inert aria-label="Notebook — click the right page to turn forward, the left page to go back">
   <div id="camera">
     <div id="book" data-state="closed-front">
       <div class="ground"></div>
@@ -31,7 +43,6 @@
   </div>
 </main>
 
-<p id="hint">Opening the notebook…</p>
 <p id="live" class="sr" aria-live="polite"></p>
 
 <!-- off-screen page used to measure text before it is laid onto pages -->
@@ -40,7 +51,7 @@
 <noscript>
   <div class="nojs">
     <h1>Luis Fernando da Rosa</h1>
-    <p>AI Engineer · Paraná, Brazil. This site is a notebook whose pages turn with JavaScript; here is what is in it.</p>
+    <p>AI Engineer · Paraná, Brazil. This site has three notebooks whose pages turn with JavaScript; here is what is in it.</p>
     <p><a href="assets/Luis-Fernando-Rosa-Resume.pdf">Résumé (PDF)</a> ·
        <a href="https://github.com/LuisFernandoRosa">GitHub</a> ·
        <a href="https://www.linkedin.com/in/luisfernandodarosa">LinkedIn</a></p>
@@ -53,14 +64,24 @@
 <div id="gl" aria-hidden="true"></div>
 <div id="hit" class="sr"></div>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "./notebook/engine/paper.js": "./notebook/engine/paper.js?v=2",
+    "./notebook/engine/model.js": "./notebook/engine/model.js?v=2",
+    "./notebook/engine/motion.js": "./notebook/engine/motion.js?v=2"
+  }
+}
+</script>
 <script src="notebook/print.js"></script>
 <script src="notebook/content.js"></script>
+<script src="notebook/desk.js"></script>
 <script src="notebook/notebook.js"></script>
 <script type="module">
   const options = new URLSearchParams(location.search);
   if (!options.has('flat')) {
-    import(options.has('legacy') ? './notebook/legacy.js' : './notebook/book3d.js')
+    import('./notebook/book3d.js')
       .catch(error => {
         console.warn('Notebook renderer unavailable', error);
         if (window.NB) NB.fallback();

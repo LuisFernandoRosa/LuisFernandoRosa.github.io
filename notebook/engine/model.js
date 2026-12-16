@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { grid, canvas, H, W, clamp, lerp } from './common.js';
+import { grid, canvas, H, W, clamp, lerp, smooth } from './common.js';
 import { NX, NY, BOARD, columns, halfHeight, pose, stock } from './paper.js';
 
 const perimeter = [];
@@ -104,7 +104,7 @@ function leaf(parent, block) {
   group.add(stackGroup);
   const stack=block ? edge(stackGroup,26) : null;
   const a=front.geometry.attributes.position, b=back.geometry.attributes.position;
-  function place(sheet,p,open,grip,tex,direction) {
+  function place(sheet,p,open,grip,tex,direction,dragged,support) {
     const left=p===1;
     const pile=block && (left ? sheet.left : sheet.right)>.001;
     group.visible=true;
@@ -113,7 +113,7 @@ function leaf(parent, block) {
     // One double-sided shadow caster per sheet, at both endpoints too.
     front.castShadow=!left && p<=.5;
     back.castShadow=!front.castShadow;
-    pose(sheet,p,open,grip,a.array,b.array,colors.array,direction);
+    pose(sheet,p,open,grip,a.array,b.array,colors.array,direction,dragged,support);
     colors.needsUpdate=true;
     for (const mesh of [front,back]) {
       if (!mesh.visible) continue;
@@ -180,23 +180,27 @@ export function model(scene,count,tex) {
     const lastFlying=flying.length ? path.indexOf(flying.at(-1).index) : -1;
     const left=flying.length ? path[first-1] ?? path[0]-1 : spread-1;
     const right=flying.length ? path[lastFlying+1] ?? path.at(-1)+1 : spread;
+    const held=flying.length===1 && flying[0].dragged && !paper[flying[0].index].card;
+    const progress=held ? smooth(flying[0].p) : null;
     for(const [side,index] of [left,right].entries()){
       const block=blocks[side];
       block.group.visible=!!paper[index];
-      if (block.group.visible && (index!==last[side] || open!==last[2]))
-        block.place(paper[index],1-side,open,.5,tex);
+      if (block.group.visible && (index!==last[side] || open!==last[2] || progress!==last[4])) {
+        const support=held ? (side ? 1-progress : progress) : 0;
+        block.place(paper[index],1-side,open,.5,tex,1,false,support);
+      }
     }
     let hinge;
-    flying.forEach(({index,p,grip,direction},k)=>{
+    flying.forEach(({index,p,grip,direction,dragged},k)=>{
       airborne[k] ??= leaf(scene,false);
-      airborne[k].place(paper[index],p,open,grip,tex,direction);
+      airborne[k].place(paper[index],p,open,grip,tex,direction,dragged);
       if(paper[index].card) {
         const outside=index===0 ? airborne[k].front : airborne[k].back;
         hinge=outside.geometry.attributes.position;
       }
     });
     if(hinge || signed!==last[3]) sew(signed,hinge);
-    last=[left,right,open,signed];
+    last=[left,right,open,signed,progress];
     for(let i=flying.length;i<airborne.length;i++) {
       const leaf=airborne[i];
       if (!leaf.group.visible) continue;

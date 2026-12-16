@@ -4,6 +4,8 @@
 import { W, H, lerp, smooth, clamp } from './math.js';
 
 export const BOARD = .054, PAGES = .46;
+// A6 is 105 mm across 5.4 scene units. The physical paper is about 0.1 mm.
+const PAPER_THICKNESS = .005;
 export const NX = 72, NY = 16;
 export const columns = Array.from({length: NX+1}, (_, i) => {
   const u = i/NX;
@@ -22,7 +24,10 @@ export function stock(index, count) {
   const gauge = card ? BOARD : PAGES/(count-2);
   const left = index === 0 ? 0 : BOARD + (index-1)*PAGES/(count-2);
   const right = 2*BOARD + PAGES - left - gauge;
-  return { index, gauge, card, left, right };
+  // Gauge allocates the binding among content spreads. The actual paper
+  // has the same caliper on the stack, in a swipe and in a held turn.
+  const thickness = card ? BOARD : Math.min(gauge, PAPER_THICKNESS);
+  return { index, gauge, thickness, card, left, right };
 }
 
 // The sewn margins are compressed while the free part of the paper arches
@@ -40,13 +45,24 @@ function profile(d, depth, card, open) {
 // the turn, with a shorter delay on the edge held by the reader. At p=0,1
 // the rotation disappears exactly and every vertex equals its resting pose.
 // The hinge changes stacks only while the inner margin is nearly upright.
-export function pose(sheet, p, open, grip, front, back, tint, direction = 1) {
-  const { card, gauge, left, right } = sheet;
+export function pose(sheet, p, open, grip, front, back, tint, direction = 1, dragged = false, support = 0) {
+  const { card, gauge, thickness, left, right } = sheet;
+  const loose = dragged && !card;
+  const inset = (gauge-thickness)/2;
   const arc = Math.sin(Math.PI*p);
 
   const width = W + (card ? .065 : 0);
-  const z0 = profile(0, right+gauge/2, card, open);
-  const z1 = profile(0, left+gauge/2, card, open);
+  function height(d, base) {
+    const depth = base+gauge/2;
+    const z = profile(d,depth,card,open);
+    // Keep the exposed stack one sheet below the lifting corner. Transfer
+    // the remaining book depth gradually, following the hand in either direction.
+    if (!support || card) return z+inset;
+    const underLeaf = profile(d,depth+gauge,false,open)-thickness;
+    return lerp(z,underLeaf,support)+inset;
+  }
+  const z0 = height(0,right);
+  const z1 = height(0,left);
   const bend = direction * (card ? .022 : .235);
   // Transfer load just after the sewn margin passes vertical. Preserve the
   // taller stack's clearance until the leaf is entirely on the shorter side.
@@ -59,18 +75,21 @@ export function pose(sheet, p, open, grip, front, back, tint, direction = 1) {
   // tangents just once before varying their interpolation with grip height.
   const sections = columns.map(u=>{
     const d = width*u;
-    return { d, r:profile(d,right+gauge/2,card,open), l:profile(d,left+gauge/2,card,open),
+    return { d, r:height(d,right), l:height(d,left),
       h:halfHeight(u,card), occlusion:1-open*(card ? .25 : .42)*Math.exp(-d/.27)
         -.075*Math.exp(-(width-d)/.035) };
   });
   for (let j=0; j<=rows; j++) {
     const v = j/NY;
     let x = 0, z = hinge;
-    const bias = (v-.5)*(grip-.5)*2*arc*(card ? .012 : .22);
+    const bias = (v-.5)*(grip-.5)*2*arc*(card ? .012 : loose ? .32 : .22);
     for (let i=0; i<=NX; i++) {
       const u = columns[i], {d,r,l,h,occlusion} = sections[i];
       const q = (u + (i ? columns[i-1] : 0))/2;
-      const f = clamp(p + arc*bend*((2*q-1)*.86 + bias*3*q));
+      // Let the free edge curl more than the sewn margin under the finger.
+      // The extra bend dies away on landing, including a reversed drag.
+      const curl = loose ? .46*q*q*arc : 0;
+      const f = clamp(p + arc*bend*((2*q-1)*(.86+curl) + bias*3*q));
       const section = sections[i];
       if (!rest && i && j===0) {
         const previous = sections[i-1];
@@ -87,7 +106,7 @@ export function pose(sheet, p, open, grip, front, back, tint, direction = 1) {
         x += Math.cos(angle)*length;
         z += Math.sin(angle)*length;
       }
-      const offset = gauge/2;
+      const offset = thickness/2;
       const nx = -Math.sin(Math.PI*f)*offset, nz = Math.cos(Math.PI*f)*offset;
       // A resting sheet is cylindrical, so reuse its cross-section for every row.
       for (let row=j; row<=(rest ? NY : j); row++) {

@@ -57,7 +57,7 @@ export function motion(from,to,count,drag,slow,grip=.17) {
       if (t===1) spread=forward ? Math.max(spread,index+1) : Math.min(spread,index);
       if (t>0 && t<1) {
         lift=Math.max(lift,Math.sin(p*Math.PI));
-        flying.push({index,p,grip:drag?.grip ?? grip,direction:forward ? 1 : -1});
+        flying.push({index,p,dragged:!!drag,grip:drag?.grip ?? grip,direction:forward ? 1 : -1});
       }
     });
     if (done) spread=cancelled ? from : to;

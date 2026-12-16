@@ -149,15 +149,19 @@ function paginate(blocks, firstDate) {
   const pages = [];
   let page = { blocks: [], anchors: [], date: firstDate }, used = 0;
   const flush = () => { pages.push(page); page = { blocks: [], anchors: [] }; used = 0; };
-  const q = blocks.slice();
+  const q = blocks.slice(), anchors = [];
   while (q.length) {
     const b = q.shift();
-    if (b.t === 'anchor') { page.anchors.push(b.id); continue; }
+    if (b.t === 'anchor') { anchors.push(b.id); continue; }
     if (b.t === 'date') { if (!page.date) page.date = b.text; continue; }
     if (b.t === 'break') { if (used) flush(); continue; }
     if (b.t === 'gap' && used === 0 && !b.keep) continue;   // keep: a deliberate top margin
     const html = blockHTML(b), n = linesOf(html), room = LINES - used;
-    const place = (h, k) => { page.blocks.push(`<div class="b b-${b.t}" style="height:${k * L}px">${h}</div>`); used += k; };
+    const place = (h, k) => {
+      page.anchors.push(...anchors.splice(0));
+      page.blocks.push(`<div class="b b-${b.t}" style="height:${k * L}px">${h}</div>`);
+      used += k;
+    };
     if (n <= room) {
       const keep = ['h1', 'h2', 'h3', 'job', 'meta'].includes(b.t);
       const next = q.find(x => x.t !== 'anchor' && x.t !== 'date');
@@ -182,7 +186,8 @@ function paginate(blocks, firstDate) {
     if (used === 0) { place(html, Math.min(n, LINES)); flush(); continue; }
     flush(); q.unshift(b);
   }
-  if (used || page.anchors.length) pages.push(page);
+  if (used) pages.push(page);
+  if (anchors.length && pages.length) pages.at(-1).anchors.push(...anchors);
   return pages;
 }
 
@@ -202,49 +207,52 @@ function paperHTML(pg, idx) {
 }
 const kraft = (side, inner, cls = '') => `<div class="pg kraft ${side} ${cls}">${inner}<div class="kr-tex"></div><div class="pg-shade"></div></div>`;
 
-function coverHTML() {
-  const o = C.owner;
+function coverHTML(sec) {
+  const art = { cv: paranaPrint, projects: orbitPrint, blog: oceanPrint };
   return kraft('right', `
     <div class="cloth"></div>
-    <img class="landscape" alt="" src="${paranaPrint()}">
-    <div class="bookplate">
-      <div class="edition">Field notes <i></i> Nº 01</div>
-      <div class="signature">${esc(o.name)}</div>
-      <div class="imprint">${esc(o.role)} <span>${esc(o.place)}</span></div>
-    </div>
-    <div class="cv-foot">CV &nbsp; / &nbsp; Projects &nbsp; / &nbsp; Writing</div>`, 'cover');
+    <img class="landscape" alt="" src="${art[sec.id]()}">
+    <div class="volume-no">Nº 0${C.sections.indexOf(sec)+1}</div>
+    <div class="volume-name">${sec.id === 'cv' ? 'CV' : esc(sec.title)}</div>`, 'cover '+sec.id);
 }
-function insideCoverHTML() {
+
+function insideCoverHTML(sec) {
+  const o = C.owner;
+  const card = sec.id === 'cv' ? `
+    <h2>${esc(o.name)}</h2>
+    <div class="portrait">${blockHTML({ t:'photo', lines:5, src:o.portrait, small:true, tilt:-3 })}<p>${esc(o.role)}<br>${esc(o.place)}</p></div>
+    <p>${esc(o.hello)}</p>` : `
+    <h2>${esc(o.name)}</h2>
+    <p>${esc(o.role)} · ${esc(o.place)}</p>
+    ${C.sections.filter(s=>s!==sec).map(s=>link(`<b>${s.numeral}</b>${esc(s.title)}<span>↗</span>`, '#'+s.id)).join('')}`;
   return kraft('left', `
     <div class="card">
-      <div class="edition">Field notes <i></i> Nº 01</div>
-      <h2>In this notebook</h2>
-      ${C.sections.map(s => link(`<b>${s.numeral}</b>${esc(s.title)}<span>↗</span>`, '#'+s.id)).join('')}
-      <div class="note">${link('Full index ↗', '#index')}</div>
+      <div class="edition">Field notes <i></i> Vol. ${sec.numeral}</div>
+      ${card}
     </div>
     <div class="instructions">
-      <p>Click the right page to go forward, the left to go back. You can also swipe or use ← and →.</p>
+      <p>Turn the pages by clicking, swiping or using ← and →.</p>
       <p>Pull the red ribbon or press I for the index.</p>
       <svg viewBox="0 0 70 80" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5 Q57 9 59 72 M50 61 L59 73 L65 59"/></svg>
     </div>`, 'inside');
 }
-function insideBackHTML(total) {
+function insideBackHTML(total, sec) {
   const o = C.owner;
   return kraft('right', `
     <div class="ib">
-      <div class="ib-h">Notebook No.1</div>
+      <div class="ib-h">Field notes · Vol. ${sec.numeral}</div>
       <p>${total} pages · 7mm rule with thirds guides · A6</p>
       <p>Written by ${esc(o.name)}, ${esc(o.place)}.</p>
       <p class="ib-links">${link('GitHub', o.github)} · ${link('LinkedIn', o.linkedin)} · <a href="assets/Luis-Fernando-Rosa-Resume.pdf">résumé (PDF)</a></p>
     </div>`, 'inside');
 }
-function backCoverHTML() {
-  return kraft('left', `<div class="cloth back"></div><div class="bc-mark"><span>LR</span></div><div class="bc-foot">luisfernandorosa.github.io</div>`, 'cover back');
+function backCoverHTML(sec) {
+  return kraft('left', `<div class="cloth back"></div><div class="bc-mark"><span>LR</span></div><div class="bc-foot">luisfernandorosa.github.io</div>`, 'cover back '+sec.id);
 }
 
 /* ── build the whole book ──────────────────────────────── */
 let PAGES = [];          // html per page
-const ANCHOR = {};       // id → page index
+let ANCHOR;       // id → page index
 let N = 0;               // leaves; spreads are 0..N
 
 const fmtDate = iso => { const [y, m, d] = iso.split('-'); return `${d} · ${m} · ${y.slice(2)}`; };
@@ -261,9 +269,10 @@ function parsePost(src) {
 async function loadPosts(sec) {
   return Promise.all(sec.posts.map(async p => {
     try {
-      const r = await fetch(`writing/${p.slug}.md`);
+      const r = await fetch(`writing/${p.slug}.md`, { signal: window.AbortSignal?.timeout?.(6500) });
       if (!r.ok) throw 0;
-      const { fm, body } = parsePost(await r.text());
+      const { fm, body } = parsePost((await r.text()).replace(/\r\n/g, '\n'));
+      if (!/^\d{4}-(0[1-9]|1[0-2])-([012]\d|3[01])$/.test(fm.date)) fm.date='';
       return { ...p, fm, body };
     } catch (e) {
       return { ...p, fm: { title: p.slug, date: '' }, body: `This entry could not be read from \`writing/${p.slug}.md\`. Open this notebook through a web server (\`python3 -m http.server\`), not as a file.`, failed: true };
@@ -271,111 +280,79 @@ async function loadPosts(sec) {
   }));
 }
 
-async function build() {
-  const book = [];   // {kind, ...}
-  book.push({ kind: 'cover' }, { kind: 'inside' });
-  book.push({ kind: 'owner' });
-  book.push({ kind: 'index-l' }, { kind: 'index-r' });
-  ANCHOR.index = 3;
-
-  for (const sec of C.sections) {
-    let blocks = sec.blocks || [];
-    if (sec.posts) {
-      const posts = await loadPosts(sec);
-      sec.items = [];
-      blocks = [];
-      posts.forEach((p, i) => {
-        const id = 'post-' + p.slug;
-        sec.items.push({ id, title: p.fm.title, meta: p.fm.date ? longDate(p.fm.date) : '' });
-        if (i) blocks.push({ t: 'break' });
-        blocks.push({ t: 'anchor', id });
-        if (p.fm.date) blocks.push({ t: 'date', text: fmtDate(p.fm.date) });
-        blocks.push({ t: 'meta', text: [p.fm.date && longDate(p.fm.date), p.fm.category, p.fm.reading_time].filter(Boolean).join(' · ') });
-        blocks.push({ t: 'h1', text: p.fm.title });
-        if (p.fm.dek) blocks.push({ t: 'dek', text: p.fm.dek });
-        if (p.sketch) blocks.push({ t: 'sketch', ...p.sketch });
-        blocks.push(...mdBlocks(p.body));
-        blocks.push({ t: 'end', text: 'L.' });
-      });
-    }
-    blocks = blocks.flatMap(b => b.t === 'md' ? mdBlocks(b.text) : [b]);
-    // leave a blank line before each CV entry, except straight under a heading
-    blocks = blocks.flatMap((b, i) => (b.t === 'job' && i && !['h2', 'anchor'].includes(blocks[i - 1].t)) ? [{ t: 'gap', n: 1 }, b] : [b]);
-    if (book.length % 2) book.push({ kind: 'blank' });          // sections open on a right-hand page
-    ANCHOR[sec.id] = book.length;
-    book.push({ kind: 'section', sec });
-    for (const pg of paginate(blocks)) {
-      pg.anchors.forEach(a => { ANCHOR[a] = book.length; });
-      book.push({ kind: 'paper', pg });
-    }
+function build(sec, posts) {
+  const book = [{kind:'cover'}, {kind:'inside'}, {kind:'section'}];
+  const ANCHOR = { index:2, [sec.id]:2 };
+  let blocks = sec.blocks || [];
+  if (sec.posts) {
+    sec.items = [];
+    blocks = [];
+    posts.forEach((p, i) => {
+      const id = 'post-' + p.slug;
+      sec.items.push({ id, title: p.fm.title || p.slug, meta: p.fm.date ? longDate(p.fm.date) : '' });
+      if (i) blocks.push({ t: 'break' });
+      blocks.push({ t: 'anchor', id });
+      if (p.fm.date) blocks.push({ t: 'date', text: fmtDate(p.fm.date) });
+      blocks.push({ t: 'meta', text: [p.fm.date && longDate(p.fm.date), p.fm.category, p.fm.reading_time].filter(Boolean).join(' · ') });
+      blocks.push({ t: 'h1', text: p.fm.title || p.slug });
+      if (p.fm.dek) blocks.push({ t: 'dek', text: p.fm.dek });
+      if (p.sketch) blocks.push({ t: 'sketch', ...p.sketch });
+      blocks.push(...mdBlocks(p.body));
+      blocks.push({ t: 'end', text: 'L.' });
+    });
   }
-  book.push({ kind: 'blank', note: 'notes —' });
-  book.push({ kind: 'blank' });
-  if (book.length % 2) book.push({ kind: 'blank' });
+  blocks = blocks.flatMap(b => b.t === 'md' ? mdBlocks(b.text) : [b]);
+  // leave a blank line before each CV entry, except straight under a heading
+  blocks = blocks.flatMap((b, i) => (b.t === 'job' && i && !['h2', 'anchor'].includes(blocks[i - 1].t)) ? [{ t: 'gap', n: 1 }, b] : [b]);
+  // Continue long indexes on fresh sheets, keeping the first page on the right.
+  for (let i=8; i<sec.items.length; i+=8) book.push({kind:'section', offset:i});
+  for (const pg of paginate(blocks)) {
+    pg.anchors.forEach(a => { ANCHOR[a] = book.length; });
+    book.push({ kind: 'paper', pg });
+  }
+  if (book.length % 2) book.push({ kind:'blank', note:'notes —' });
   book.push({ kind: 'inside-back' }, { kind: 'back' });
-  N = book.length / 2;
+  const N = book.length / 2;
 
   const paperCount = book.length - 4;
   const num = i => i - 1;          // first paper page (index 2) is page 1
   const pref = id => ANCHOR[id] != null ? num(ANCHOR[id]) : '';
   const entry = (id, title, meta, cls = '') => `<a class="ix ${cls}" data-id="${id}" href="#${id}"><span class="ix-t">${title}</span>${meta ? `<span class="ix-m">${meta}</span>` : ''}<span class="ix-dots"></span><span class="ix-p">${pref(id)}</span></a>`;
 
-  PAGES = book.map((b, i) => {
+  const PAGES = book.map((b, i) => {
     switch (b.kind) {
-      case 'cover': return coverHTML();
-      case 'inside': return insideCoverHTML();
-      case 'inside-back': return insideBackHTML(paperCount);
-      case 'back': return backCoverHTML();
-      case 'owner': {
-        const o = C.owner;
-        return paperHTML({ num: num(i), date: '', cls: 'owner', html: `
-          <div class="b" style="height:${L}px"><div class="meta">this notebook belongs to</div></div>
-          <div class="b" style="height:${2 * L}px"><h1>${esc(o.name)}</h1></div>
-          <div class="b" style="height:${L}px"><div class="meta">${esc(o.role)} · ${esc(o.place)}</div></div>
-          <div class="b own-split" style="height:${7 * L}px">
-            ${blockHTML({ t: 'photo', lines: 7, src: o.portrait, caption: 'me, 2026', tilt: -2.2, small: true })}
-            <p>${inline(o.hello)}</p>
-          </div>
-          <div class="b" style="height:${L}px"></div>
-          <div class="b" style="height:${3 * L}px"><div class="links"><div>${link('GitHub', o.github)} &nbsp; · &nbsp; ${link('LinkedIn', o.linkedin)} &nbsp; · &nbsp; ${link('Résumé (PDF)', 'assets/Luis-Fernando-Rosa-Resume.pdf')}</div><div>${link('CV','#cv')} &nbsp; · &nbsp; ${link('Projects','#projects')} &nbsp; · &nbsp; ${link('Writing','#blog')}</div></div></div>
-          <div class="b" style="height:${2 * L}px"><div class="note right"><span>${link('index on the next page ↷','#index')}</span></div></div>` }, i);
-      }
-      /* the index: each section heading once, with its entries under it —
-         the CV on the left page, everything after it on the right */
-      case 'index-l': case 'index-r': {
-        const secs = b.kind === 'index-l' ? C.sections.slice(0, 1) : C.sections.slice(1);
-        const list = secs.map(s => `<div class="b" style="height:${L}px">${entry(s.id, `<b class="rn">${s.numeral}</b> ${esc(s.title)}`, '', 'sec')}</div>
-            ${s.items.map(it => `<div class="b" style="height:${L}px">${entry(it.id, esc(it.title), it.meta || '', 'sub')}</div>`).join('')}`).join(`<div class="b" style="height:${L}px"></div>`);
-        return paperHTML({ num: num(i), date: '', html: b.kind === 'index-l' ? `
-          <div class="b" style="height:${2 * L}px"><h1>Index</h1></div>
-          <div class="b" style="height:${L}px"></div>
-          ${list}
-          <div class="b" style="height:${L}px"></div>
-          <div class="b" style="height:${2 * L}px"><div class="note"><span>the ribbon always brings you back here</span></div></div>` : `
-          <div class="b" style="height:${3 * L}px"></div>
-          ${list}` }, i);
-      }
+      case 'cover': return coverHTML(sec);
+      case 'inside': return insideCoverHTML(sec);
+      case 'inside-back': return insideBackHTML(paperCount,sec);
+      case 'back': return backCoverHTML(sec);
       case 'section': {
-        const s = b.sec;
-        return paperHTML({ num: num(i), date: s.date, cls: 'section', html: `
-          <div class="b" style="height:${3 * L}px"></div>
-          <div class="b sec-head" style="height:${4 * L}px"><span class="sec-n">${s.numeral}</span><h1>${esc(s.title)}</h1></div>
-          <div class="b" style="height:${2 * L}px"><div class="meta">${esc(s.subtitle)}</div></div>
-          ${s.items.map(it => `<div class="b" style="height:${L}px">${entry(it.id, esc(it.title), '', 'sub')}</div>`).join('')}` }, i);
+        const offset=b.offset || 0;
+        const items=sec.items.slice(offset,offset+8);
+        const spacing=items.length<=4 ? 2 : 1;
+        const o=C.owner;
+        return paperHTML({ num:num(i), date:sec.date, cls:'section', html:`
+          <div class="b" style="height:${L}px"></div>
+          <div class="b sec-head" style="height:${3*L}px"><span class="sec-n">${sec.numeral}</span><h1>${esc(sec.title)}</h1></div>
+          <div class="b" style="height:${2*L}px"><div class="meta">${esc(sec.subtitle)}</div></div>
+          ${items.map(it=>`<div class="b" style="height:${spacing*L}px">${entry(it.id,esc(it.title),esc(it.meta || ''),spacing===2 ? 'sub roomy' : 'sub')}</div>`).join('')}
+          <div class="b" style="height:${L}px"></div>
+          <div class="b" style="height:${L}px"><div class="links">${link('GitHub',o.github)} · ${link('LinkedIn',o.linkedin)} · ${link('Résumé (PDF)','assets/Luis-Fernando-Rosa-Resume.pdf')}</div></div>
+          <div class="b" style="height:${2*L}px"><div class="note right"><span>swipe or turn the page ↷</span></div></div>` }, i);
       }
       case 'blank': return paperHTML({ num: num(i), html: b.note ? `<div class="b" style="height:${L}px"><div class="meta">${b.note}</div></div>` : '' }, i);
       default: return paperHTML({ ...b.pg, num: num(i) }, i);
     }
   });
+  return {W,H,N,PAGES,ANCHOR,id:sec.id,indexSpread:()=>1};
 }
 
 /* ── the stage ─────────────────────────────────────────── */
 const book = $('#book'), camera = $('#camera'), stage = $('#stage');
 const slotL = $('.slot.left'), slotR = $('.slot.right');
 const castL = $('.cast.left'), castR = $('.cast.right');
-const leavesEl = $('#leaves'), hint = $('#hint');
+const leavesEl = $('#leaves');
 let cur = 0, busy = false, pending = null, focus = 'R', narrow = false, S = 1;
-const INDEX_SPREAD = () => Math.ceil(ANCHOR.index / 2);
+
 
 const leftOf = s => (s >= 1 ? PAGES[2 * s - 1] : '');
 const rightOf = s => (s < N ? PAGES[2 * s] : '');
@@ -486,8 +463,12 @@ function cast(x, lift) {
 function turnTo(target, nextFocus) {
   target = clamp(target, 0, N);
   if (busy) { pending = [target, nextFocus]; return; }
-  if (target === cur) { if (nextFocus && nextFocus !== focus) { focus = nextFocus; aim(cur); } return; }
-  busy = true; hideHint();
+  if (target === cur) {
+    if (!cur && closing) announce();
+    if (nextFocus && nextFocus !== focus) { focus = nextFocus; aim(cur); }
+    return;
+  }
+  busy = true;
   const dir = Math.sign(target - cur), count = Math.abs(target - cur);
   const a = dir > 0 ? cur : cur - 1, z = dir > 0 ? target - 1 : target;
   const m = Math.min(count, 7), ids = [];
@@ -497,7 +478,7 @@ function turnTo(target, nextFocus) {
   const gap = single ? 0 : Math.min(110, 570 / ids.length);
 
   if (nextFocus) focus = nextFocus;
-  if (reduced) { cur = target; settle(cur); aim(cur, true); announce(); busy = false; return; }
+  if (reduced) { cur = target; settle(cur); aim(cur, true); busy = false; announce(); return; }
   if (dir > 0) setSlot(slotR, rightOf(target)); else setSlot(slotL, leftOf(target));
   if (target === 0 || target === N) book.dataset.state = stateOf(target);   // closing: shrink now; opening: on landing
   aim(target);
@@ -539,7 +520,7 @@ function turnTo(target, nextFocus) {
 
 function forward() {
   if (narrow && cur >= 1 && cur < N && focus === 'L') { focus = 'R'; aim(cur); return; }
-  if (cur >= N) return;
+  if (cur >= N-1) { NB.desk.visit(''); return; }
   turnTo(cur + 1, cur === 0 && narrow ? 'R' : 'L');
 }
 function backward() {
@@ -552,10 +533,12 @@ function gotoId(id) {
   if (p == null) return;
   turnTo(Math.ceil(p / 2), p % 2 ? 'L' : 'R');
 }
-function toIndex() { turnTo(INDEX_SPREAD(), 'L'); }
+function toIndex() { NB.desk.visit(NB.volumes[NB.desk.active].id); }
 
-function hideHint() { hint.classList.add('gone'); }
+
 function announce() {
+  if (!cur && closing) { closing(); closing=null; }
+  else if (!cur || cur===N) NB.desk.visit('');
   const live = $('#live');
   live.textContent = cur === 0 ? 'Notebook closed.' : cur === N ? 'Back cover.' : `Pages ${2 * cur - 2} and ${2 * cur - 1}.`;
 }
@@ -563,10 +546,11 @@ function announce() {
 /* ── input ─────────────────────────────────────────────── */
 let swallow = false;
 stage.addEventListener('click', e => {
+  if (closing || zoomed()) return;
   if (swallow) { swallow = false; return; }
   const a = e.target.closest('a');
   if (a) {
-    if (a.classList.contains('goto') || a.classList.contains('ix')) { e.preventDefault(); gotoId(a.dataset.id); }
+    if (a.classList.contains('goto') || a.classList.contains('ix')) { e.preventDefault(); NB.desk.visit(a.dataset.id); }
     return;  // external links open normally
   }
   if (e.target.closest('#ribbon')) { toIndex(); return; }
@@ -579,16 +563,17 @@ stage.addEventListener('click', e => {
   if (e.target.closest('.slot.right')) forward();
   else if (e.target.closest('.slot.left')) backward();
 });
+const zoomed = () => window.visualViewport?.scale > 1.01;
 let tx = null, ty = 0;
-stage.addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+stage.addEventListener('touchstart', e => { tx = e.touches.length === 1 && !zoomed() ? e.touches[0].clientX : null; ty = e.touches[0].clientY; }, { passive: true });
 stage.addEventListener('touchend', e => {
-  if (tx == null) return;
+  if (tx == null || closing || zoomed()) return;
   const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
   tx = null;
   if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) { swallow = true; setTimeout(() => (swallow = false), 400); dx < 0 ? forward() : backward(); }
 });
 addEventListener('keydown', e => {
-  if (mode !== 'dom') return;
+  if (mode !== 'dom' || closing || stage.inert || e.target.closest('button') && ['Enter',' '].includes(e.key)) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'Enter' && cur === 0 && e.target === document.body) { forward(); return; }
   if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); forward(); }
@@ -602,29 +587,40 @@ addEventListener('resize', () => { if (mode === 'dom') layout(); });
    the book. If it can't (no WebGL, blocked CDN, ?flat in the URL),
    this flat CSS version runs instead. */
 let mode = null;
+let closing;
 function startDOM() {
-  layout();
-  settle(0);
-  announce();
-  hint.textContent = narrow ? 'Tap the cover to open' : 'Click the cover to open';
-  document.body.classList.add('ready', 'flat');
-  const deep = decodeURIComponent(location.hash.slice(1));   // /#post-<slug> opens at that page
-  if (ANCHOR[deep] != null) setTimeout(() => gotoId(deep), 400);
+  document.body.classList.add('ready','flat');
+  NB.desk.connect({
+    select(i) {
+      ({N,PAGES,ANCHOR}=NB.volumes[i]);
+      cur=0;
+      focus='R';
+      layout();
+      settle(0);
+    },
+    go:gotoId,
+    close() {
+      if (!busy && !cur) return;
+      return new Promise(resolve=>{closing=resolve;turnTo(0,'R');});
+    }
+  });
 }
 (async () => {
   try {
     await Promise.all(['300 21px Kalam', '400 21px Kalam', '500 26px Caveat', '600 40px "Cormorant Garamond"', '500 13px "Zen Kaku Gothic New"', '700 13px "Zen Kaku Gothic New"'].map(f => document.fonts.load(f)));
     await document.fonts.ready;
   } catch (e) { /* fonts are optional; layout still works */ }
-  await build();
+  const volumes = await Promise.all(C.sections.map(async sec =>
+    build(sec, sec.posts ? await loadPosts(sec) : [])));
+  ({N,PAGES,ANCHOR}=volumes[0]);
   window.NB = {
-    W, H, get N() { return N; }, get PAGES() { return PAGES; }, ANCHOR,
-    indexSpread: INDEX_SPREAD,
+    volumes, desk:desk(volumes),
+    get claimed() { return mode!==null; },
     claim() { if (mode) return false; mode = '3d'; return true; },
     fallback() { if (mode) return; mode = 'dom'; startDOM(); },
   };
   if (/[?&]flat\b/.test(location.search) || !window.WebGLRenderingContext) { NB.fallback(); return; }
   dispatchEvent(new Event('nb:built'));
-  setTimeout(() => NB.fallback(), 12000);
+  setTimeout(() => NB.fallback(), 4500);
 })();
 })();

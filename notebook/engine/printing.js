@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 // Preserve the layout engine’s exact CSS metrics in the printed textures.
+let resources;
 export async function printing(NB, renderer, compact) {
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const get = async (url, tries = 3) => {
@@ -24,10 +25,10 @@ export async function printing(NB, renderer, compact) {
     }));
     return out.join('\n');
   }
-  const [FONTS, CSS] = await Promise.all([
+  const [FONTS, CSS] = await (resources ??= Promise.all([
     embedFonts(),
     get(new URL('../notebook.css', import.meta.url).href).then(r => r.text()).then(t => t.replace(':root{', ':root,.fo{')),
-  ]);
+  ]));
   const imgData = {};
   const SCALE = compact ? 1.75 : 2;
 
@@ -50,7 +51,7 @@ export async function printing(NB, renderer, compact) {
     await img.decode();
     const cv = document.createElement('canvas');
     cv.width = Math.round(540 * scale); cv.height = Math.round(756 * scale);
-    const ctx = cv.getContext('2d');
+    const ctx = cv.getContext('2d', {willReadFrequently:true});
     ctx.drawImage(img, 0, 0, cv.width, cv.height);
     if (i === 0 || i === NB.PAGES.length - 1) {
       // Short pale fibres and dark inclusions pressed into the board.
@@ -88,7 +89,7 @@ export async function printing(NB, renderer, compact) {
   const texNow = i => { const e = cache.get(i); return e && (e.tex.hi || e.tex.lo); };
   /* links per page, measured from a hidden copy of the page */
   const measure = document.createElement('div');
-  measure.id = 'raster';
+  measure.className = 'raster';
   document.body.append(measure);
   const linkCache = {};
   function linksOf(i) {
@@ -102,7 +103,7 @@ export async function printing(NB, renderer, compact) {
       title.querySelector('.rn')?.remove();
       if (a.closest('.card')) title.querySelector('b')?.remove();
       return { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height,
-        label: title.textContent.replace('↗', '').trim(), id: a.dataset.id, href: a.getAttribute('href'),
+        roomy: a.classList.contains('roomy'), label: title.textContent.replace('↗', '').trim(), id: a.dataset.id, href: a.getAttribute('href'),
         internal: a.classList.contains('goto') || a.classList.contains('ix') };
     }));
   }

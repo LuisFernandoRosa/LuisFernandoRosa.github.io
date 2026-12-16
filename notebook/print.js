@@ -91,3 +91,100 @@ function paranaPrint() {
   for(let i=0;i<27000;i++) oval(rand()*540,rand()*440,rand()*.85,rand()*.62,rand()*3);
   return c.toDataURL('image/webp', .91);
 }
+
+// Two more plates at the same scale. Each stroke is broken up slightly
+// before it meets the texture of the board.
+function plate(draw) {
+  const c = document.createElement('canvas');
+  c.width=1080; c.height=880;
+  const g=c.getContext('2d');
+  g.scale(2,2);
+  let seed=211;
+  const rand=()=> (seed=seed*16807%2147483647)/2147483647;
+  g.strokeStyle=g.fillStyle='#fff1cd';
+  g.lineCap='round';
+  function star(x,y,r) {
+    g.beginPath();
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4, d=i%2 ? .19*r : r;
+      g.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d);
+    }
+    g.fill();
+  }
+  draw(g,rand,star);
+  g.globalCompositeOperation='destination-out';
+  for(let i=0;i<21000;i++) g.fillRect(rand()*540,rand()*440,rand()*2,rand()*1.6);
+  return c.toDataURL('image/webp',.94);
+}
+
+function orbitPrint() {
+  return plate((g,rand,star)=>{
+    // A technical pen plot of a twisted knot. Round sections are sorted
+    // from far to near so the strands pass behind one another.
+    g.translate(292,193);
+    g.rotate(-.22);
+    g.lineWidth=1;
+    g.setLineDash([8,6]);
+    for(const r of [176,197]){
+      g.beginPath();g.arc(0,0,r,0,2*Math.PI);g.stroke();
+    }
+    g.setLineDash([]);
+    for(let i=0;i<120;i++){
+      g.rotate(Math.PI/60);
+      g.fillRect(-.65,182,1.3,i%5 ? 4 : 12);
+    }
+    for(let i=0;i<4;i++){
+      g.rotate(Math.PI/2);
+      g.fillRect(-.7,158,1.4,62);
+      g.fillRect(-8,203,16,1.4);
+    }
+    function knot(t) {
+      const r=112+42*Math.cos(3*t);
+      return {x:r*Math.sin(2*t),y:-r*Math.cos(2*t),z:Math.sin(3*t)*83};
+    }
+    const rings=Array.from({length:146},(_,i)=>{
+      const t=i*2*Math.PI/146,p=knot(t),q=knot(t+.001);
+      return {...p,angle:Math.atan2(q.y-p.y,q.x-p.x),w:5+24*Math.abs(Math.cos(3*t))};
+    });
+    for(const {x,y,z,angle,w} of rings.sort((a,b)=>a.z-b.z)){
+      g.beginPath();g.ellipse(x,y,w,45,angle,0,Math.PI*2);
+      g.globalCompositeOperation='destination-out';g.fill();
+      g.globalCompositeOperation='source-over';
+      g.lineWidth=2.8+z/160;g.stroke();
+    }
+    star(-175,-143,10);star(171,141,15);star(194,124,5);
+  });
+}
+function oceanPrint() {
+  return plate((g,rand,star)=>{
+    const circle=(x,y,r)=>{g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();};
+    for(let i=0;i<76;i++) circle(54+rand()*475,rand()*210,.45+rand()*1.65);
+    for(const s of [[137,82,12],[211,27,6],[430,39,15],[468,100,5],[385,132,8],[169,114,4]]) star(...s);
+    circle(298,88,62);
+    g.globalCompositeOperation='destination-out';circle(324,65,59);
+    g.globalCompositeOperation='source-over';
+    for(let i=0;i<360;i++){
+      const y=170+rand()*95;
+      g.fillRect(284+(rand()-.5)*(y-148)*2,y,rand()*32,1+rand());
+    }
+    // Successive cut lines follow the contours of the swell.
+    for(let j=0;j<6;j++){
+      const wave=x=>215+j*42+Math.sin(x/79+j*2)*31+Math.cos(x/38+j)*11;
+      g.beginPath(); g.moveTo(0,460);
+      for(let x=0;x<=540;x++)g.lineTo(x,wave(x));
+      g.lineTo(540,460);
+      g.globalCompositeOperation='destination-out';g.fill();
+      g.globalCompositeOperation='source-over';
+      for(let k=0;k<16;k++){
+        g.beginPath();
+        for(let x=0;x<=540;x+=2) {
+          const y=wave(x+k*1.7)+k*5+rand()*1.45+Math.sin(x/17+k*.45)*2;
+          g.lineTo(x,y);
+          if(!k && rand()<.55) circleAt(x,y-rand()**3*10);
+        }
+        g.lineWidth=k===0?4.5:1.5+rand();g.stroke();
+      }
+    }
+    function circleAt(x,y){g.fillRect(x,y,rand()*4,rand()*4);}
+  });
+}

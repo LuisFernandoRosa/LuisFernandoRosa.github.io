@@ -6,9 +6,9 @@ import { stock, pose, NX, NY } from '../notebook/engine/paper.js';
 import { smooth } from '../notebook/engine/math.js';
 
 const count=18;
-function geometry(index,p,open,grip,direction) {
+function geometry(index,p,open,grip,direction,dragged=false,support=0,n=count) {
   const buffers=Array.from({length:3},()=>new Float32Array(3*(NX+1)*(NY+1)));
-  pose(stock(index,count),p,open,grip,...buffers,direction);
+  pose(stock(index,n),p,open,grip,...buffers,direction,dragged,support);
   return buffers;
 }
 
@@ -26,25 +26,28 @@ test('lifting and landing converge to identical faces from either direction',()=
 });
 
 test('the sheet clears both stacks from either corner throughout a turn',()=>{
-  for (const i of [0,1,2,8,10,15,16,17]) {
+  for (const n of [5,7,count]) for (let i=0;i<n;i++) {
     for(let step=1;step<100;step++) {
       const p=step/100;
-      const open=i===0 ? smooth(p) : i===count-1 ? 1-smooth(p) : 1;
-      const left=i>0 && geometry(i-1,1,open,.5,1)[1];
-      const right=i<count-1 && geometry(i+1,0,open,.5,1)[0];
-      for (const grip of [0,1]) for (const dir of [-1,1]) {
-        const [a,b]=geometry(i,p,open,grip,dir);
-        for (const row of [0,NY/2,NY]) for(let j=1;j<=NX;j++) {
-          const k=3*(row*(NX+1)+j);
-          const x=(a[k]+b[k])/2;
-          const block=x<0 ? left : right;
-          if(!block || Math.abs(x)>Math.abs(block[3*NX])) continue;
-          let c=3;
-          while(c<3*NX && Math.abs(block[c])<Math.abs(x)) c+=3;
-          const t=(x-block[c-3])/(block[c]-block[c-3]);
-          const z=block[c-1]+t*(block[c+2]-block[c-1]);
-          assert.ok(Math.max(a[k+2],b[k+2])+.0001>=z,
-            'intersection on leaf '+i+' at '+p+' in direction '+dir);
+      const open=i===0 ? smooth(p) : i===n-1 ? 1-smooth(p) : 1;
+      for (const dragged of [false,true]) {
+        const held=dragged && i>0 && i<n-1;
+        const left=i>0 && geometry(i-1,1,open,.5,1,false,held?smooth(p):0,n)[1];
+        const right=i<n-1 && geometry(i+1,0,open,.5,1,false,held?1-smooth(p):0,n)[0];
+        for (const grip of [0,1]) for (const dir of [-1,1]) {
+          const [a,b]=geometry(i,p,open,grip,dir,dragged,0,n);
+          for (const row of [0,NY/2,NY]) for(let j=1;j<=NX;j++) {
+            const k=3*(row*(NX+1)+j);
+            const x=(a[k]+b[k])/2;
+            const block=x<0 ? left : right;
+            if(!block || Math.abs(x)>Math.abs(block[3*NX])) continue;
+            let c=3;
+            while(c<3*NX && Math.abs(block[c])<Math.abs(x)) c+=3;
+            const t=(x-block[c-3])/(block[c]-block[c-3]);
+            const z=block[c-1]+t*(block[c+2]-block[c-1]);
+            assert.ok(Math.max(a[k+2],b[k+2])+.0001>=z,
+              'intersection on leaf '+i+' at '+p+' in direction '+dir);
+          }
         }
       }
     }
@@ -110,4 +113,53 @@ test('a held sheet can sleep, then respond to a new drag and release',()=>{
   for(let i=0;i<60 && !state?.done;i++) state=tick(1/60);
   assert.equal(state.spread,4);
   assert.ok(state.done);
+});
+
+test('paper stays a single thin sheet and meets the exposed stack face',()=>{
+  for(const n of [5,7,18]) for(const i of [1,n-2]) {
+    const sheet=stock(i,n);
+    const buffers=()=>Array.from({length:3},()=>new Float32Array(3*(NX+1)*(NY+1)));
+    const moving=buffers(), rest=buffers();
+    for(const dir of [-1,1]) for(const grip of [0,1]) {
+      for(const p of [1e-8,.1,.35,.5,.65,.9,1-1e-8]) {
+        pose(sheet,p,1,grip,...moving,dir,true);
+        const [a,b]=moving;
+        for(let k=0;k<a.length;k+=3) {
+          const thickness=Math.hypot(a[k]-b[k],a[k+1]-b[k+1],a[k+2]-b[k+2]);
+          assert.ok(Math.abs(thickness-.005)<1e-6);
+        }
+        if(p<.001 || p>.999) {
+          const side=Math.round(p);
+          pose(sheet,side,1,.5,...rest);
+          assert.ok(moving[side].every((v,k)=>Math.abs(v-rest[side][k])<1e-5));
+        }
+      }
+    }
+  }
+});
+
+test('drag geometry persists through release and never applies to a click or stiff cover',()=>{
+  const drag={amount:.45,grip:.8};
+  const tick=motion(1,2,5,drag,1);
+  assert.equal(tick(.04).flying[0].dragged,true);
+  drag.released=drag.commit=true;
+  assert.equal(tick(.04).flying[0].dragged,true);
+  assert.equal(motion(1,2,5,null,1)(.04).flying[0].dragged,false);
+  const cover=geometry(0,.4,smooth(.4),.8,1);
+  const pulled=cover.map(a=>new Float32Array(a.length));
+  pose(stock(0,count),.4,smooth(.4),.8,...pulled,1,true);
+  assert.deepEqual(pulled,cover);
+});
+
+test('a turn exposes one sheet of depth at pickup and at landing',()=>{
+  for (const n of [5,7,18]) for(let i=2;i<n-2;i++) {
+    for(const side of [0,1]) {
+      const page=geometry(i,side,1,.5,1,false,0,n);
+      const below=geometry(i+(side?-1:1),side,1,.5,1,false,1,n);
+      for(let k=2;k<page[side].length;k+=3) {
+        assert.ok(Math.abs(page[side][k]-below[side][k]-.005)<1e-6);
+        assert.ok(Math.abs(page[side][k]-page[1-side][k]-.005)<1e-6);
+      }
+    }
+  }
 });
