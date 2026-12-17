@@ -55,6 +55,7 @@ GitHub Pages, served directly via `.nojekyll`. Push to the default branch of
 
 | Version | Design |
 | --- | --- |
+| [v3.1.0](https://github.com/LuisFernandoRosa/LuisFernandoRosa.github.io/releases/tag/v3.1.0) | Six illustrated engineering projects across 16 pages in the Projects notebook. |
 | [v3.0.0](https://github.com/LuisFernandoRosa/LuisFernandoRosa.github.io/releases/tag/v3.0.0) | Three illustrated notebooks on a pale background, each with its own index and ribbon. |
 | [v2.0.0](https://github.com/LuisFernandoRosa/LuisFernandoRosa.github.io/releases/tag/v2.0.0) | One interactive paper notebook for the CV, projects and writing. |
 | [v1.0.0](https://github.com/LuisFernandoRosa/LuisFernandoRosa.github.io/releases/tag/v1.0.0) | The original static homepage with a separate CV and individual articles. |
